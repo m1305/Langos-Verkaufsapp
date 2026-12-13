@@ -2,7 +2,7 @@
 
 Einfache Kassen-App für den Langos-Verkauf. Läuft auf Android und iPhone als Web-App vom Startbildschirm, auch offline.
 
-- 5 Sorten als große Bildkacheln: Nutella, Puderzucker, Tomate & Mozzarella, Rauchfleisch & Käse, Schmand & Käse
+- 5 Sorten als große Bildkacheln: Nutella, Puderzucker, Tomate & Mozzarella, Schmand & Käse, Rauchfleisch & Käse
 - Antippen = +1, rotes **−** = −1, **×** am Bon = Sorte entfernen
 - Gegebenes Geld über Schnellknöpfe (Passend, 5, 10, 20, 50 €) oder Ziffernblock, Rückgeld wird sofort angezeigt
 - Übersicht heute/gesamt: Umsatz, verkaufte Langos, Verkäufe, Ø pro Verkauf, Stück und Umsatz pro Sorte, Storno, CSV-Export

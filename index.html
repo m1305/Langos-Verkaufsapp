@@ -375,7 +375,7 @@ function renderKasse(){
  renderToday();
 }
 function renderToday(){const t=agg(inRange('today'));$('today').textContent=`Heute ${t.units} St. · ${eur(t.rev)}`}
-const applyNote=(v,cur)=>v==='exact'?total():(cur||0)+Number(v);
+const applyNote=v=>v==='exact'?total():Number(v);
 document.addEventListener('click',e=>{
  const a=e.target.closest('[data-add]'),m=e.target.closest('[data-sub]'),d=e.target.closest('[data-del]'),nb=e.target.closest('[data-note]');
  if(a){cart[a.dataset.add]=(cart[a.dataset.add]||0)+1;buzz();renderKasse()}

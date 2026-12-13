@@ -4,7 +4,7 @@ Einfache Kassen-App für den Langos-Verkauf. Läuft auf Android und iPhone als W
 
 - 5 Sorten als große Bildkacheln: Nutella, Puderzucker, Tomate & Mozzarella, Schmand & Käse, Rauchfleisch & Käse
 - Antippen = +1, rotes **−** = −1, **×** am Bon = Sorte entfernen
-- Gegebenes Geld über Schnellknöpfe (Passend, 5, 10, 20, 50 €) oder Ziffernblock, Rückgeld wird sofort angezeigt
+- Gegebenes Geld über Schnellknöpfe (Passend, 5, 10, 20, 50 € – ein Tipp setzt den Betrag) oder Ziffernblock, Rückgeld wird sofort angezeigt
 - Übersicht heute/gesamt: Umsatz, verkaufte Langos, Verkäufe, Ø pro Verkauf, Stück und Umsatz pro Sorte, Storno, CSV-Export
 - Einstellungen: Preise, Gerätename, Passwort, **Alles zurücksetzen** (nur mit Passwort)
 - Optional: **zentrale Speicherung** mit Firebase, damit mehrere Handys dieselben Daten sehen

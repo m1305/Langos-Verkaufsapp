@@ -211,7 +211,6 @@ h2{margin:4px 0 0;font-size:18px}
   <div id="prices" style="display:flex;flex-direction:column;gap:8px"></div>
   <h2>Speicherung</h2>
   <div class="card"><b id="st-title">Nur auf diesem Gerät</b><p class="muted" id="st-text" style="margin:0"></p></div>
-  <div class="price" style="grid-template-columns:minmax(0,1fr) 160px"><label for="devname">Name dieses Geräts</label><input id="devname" autocomplete="off" placeholder="z. B. Kasse 1" style="font-size:17px"></div>
   <div id="users-sec" class="hide" style="display:flex;flex-direction:column;gap:8px">
     <h2>Verkäufer verwalten</h2>
     <p class="muted" style="margin:0">Neue Konten können erst kassieren, wenn du sie freigibst.</p>
@@ -276,7 +275,6 @@ const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k
 const CFG=(window.LANGOS_FIREBASE&&window.LANGOS_FIREBASE.apiKey)?window.LANGOS_FIREBASE:null;
 const KEY=CFG?'langos-kasse-cloud-cache':'langos-kasse-v1';
 let DEV=ls.get('langos-dev');if(!DEV){DEV=Math.random().toString(36).slice(2,6);ls.set('langos-dev',DEV)}
-let DEVNAME=ls.get('langos-devname')||'';
 
 /* Zustand: prices, pw (Hash), sales */
 let S={prices:{...DEFAULT_PRICES},pw:null,sales:[]};
@@ -544,7 +542,7 @@ $('sell').onclick=()=>{
  const tot=total();if(!tot)return;
  if(given!=null&&given<tot){showToast('Es fehlen noch '+eur(tot-given),false);return}
  const now=Date.now();
- const sale={id:now+'-'+DEV,t:now,items:SORTS.filter(s=>cart[s.id]).map(s=>({k:s.id,q:cart[s.id],p:S.prices[s.id]})),total:tot,given:given==null?tot:given,dev:DEVNAME||(user&&(user.displayName||uname(user.email)))||DEV};
+ const sale={id:now+'-'+DEV,t:now,items:SORTS.filter(s=>cart[s.id]).map(s=>({k:s.id,q:cart[s.id],p:S.prices[s.id]})),total:tot,given:given==null?tot:given,dev:user?(user.displayName||uname(user.email)):''};
  if(user)sale.uid=user.uid;
  const ch=sale.given-tot,old={cart,given};
  cart={};given=null;
@@ -606,7 +604,7 @@ $('sales').onclick=e=>{
 };
 $('csv').onclick=async()=>{
  const nm=Object.fromEntries(SORTS.map(s=>[s.id,s.name]));
- const rows=[['Datum','Uhrzeit','Gerät','Sorte','Menge','Einzelpreis','Betrag']];
+ const rows=[['Datum','Uhrzeit','Verkäufer','Sorte','Menge','Einzelpreis','Betrag']];
  for(const s of inRange(range).slice().sort((a,b)=>a.t-b.t))for(const [k,q,p] of its(s))rows.push([new Date(s.t).toLocaleDateString('de-DE'),fmtTime(s.t),s.dev||'',nm[k]||k,q,(p/100).toFixed(2).replace('.',','),(q*p/100).toFixed(2).replace('.',',')]);
  const txt=rows.map(r=>r.join(';')).join('\n');
  try{await navigator.clipboard.writeText(txt);showToast('CSV kopiert ('+(rows.length-1)+' Zeilen)',false)}catch(e){showToast('Kopieren nicht möglich',false)}
@@ -630,8 +628,6 @@ for(const s of SORTS){
  inp.onblur=()=>{const v=parse(inp.value);if(Number.isFinite(v)&&v>=0&&v!==S.prices[s.id])store.setSettings({prices:{...S.prices,[s.id]:v}});renderPrices()};
  inp.onkeydown=e=>{if(e.key==='Enter')inp.blur()};
 }
-$('devname').value=DEVNAME;
-$('devname').onchange=()=>{DEVNAME=$('devname').value.trim().slice(0,30);ls.set('langos-devname',DEVNAME)};
 
 function renderStatus(){
  const dot=$('dot');dot.className='dot '+({ok:'ok',pending:'wait',offline:'wait',connecting:'wait',error:'err'}[status]||'');

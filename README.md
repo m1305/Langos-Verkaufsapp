@@ -6,7 +6,7 @@ Einfache Kassen-App für den Langos-Verkauf. Läuft auf Android und iPhone als W
 - Antippen = +1, rotes **−** = −1, „Alles leeren“ = Bon zurücksetzen
 - Gegebenes Geld über Schnellknöpfe (Passend, 5, 10, 20, 50 € – ein Tipp setzt den Betrag) oder Ziffernblock, Rückgeld wird sofort angezeigt
 - Übersicht heute/gesamt: Umsatz, verkaufte Langos, Verkäufe, Ø pro Verkauf, Stück und Umsatz pro Sorte, Storno, CSV-Export
-- Einstellungen: Preise, Gerätename, Passwort, **Alles zurücksetzen** (nur mit Passwort)
+- Einstellungen: Preise, Passwort, **Alles zurücksetzen** (nur mit Passwort)
 - Optional: **zentrale Speicherung** mit Firebase, damit mehrere Handys dieselben Daten sehen – mit **Benutzerkonten**: nur freigegebene Verkäufer können kassieren, nur Admins verwalten Preise, Konten und das Zurücksetzen
 
 Standardpreise: Nutella 6 €, Puderzucker 6 €, Schmand & Käse 7 €, Rauchfleisch & Käse 9 €, Tomate & Mozzarella 9 € (in der App änderbar).

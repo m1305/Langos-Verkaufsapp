@@ -1,12 +1,48 @@
 rules_version = '2';
-// Nur angemeldete App-Nutzer (anonyme Anmeldung der Langos-Kasse) dürfen lesen und schreiben.
+// Langos-Kasse – Zugriffsregeln
+//  - Nur freigegebene Konten (Dokument roles/{uid} mit role "admin" oder "seller") sehen Daten und buchen.
+//  - Nur Admins ändern Preise/Einstellungen, geben Konten frei und löschen beliebige Verkäufe.
+//  - Verkäufer dürfen nur Verkäufe der letzten 24 Stunden stornieren.
+//  - Neue Konten dürfen nur ihre eigene Freigabe-Anfrage (requests/{uid}) anlegen.
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /sales/{saleId} {
-      allow read, write: if request.auth != null;
+    function signedIn() { return request.auth != null; }
+    function roleDoc() { return /databases/$(database)/documents/roles/$(request.auth.uid); }
+    function isMember() {
+      return signedIn() && exists(roleDoc()) && get(roleDoc()).data.role in ['admin', 'seller'];
     }
-    match /settings/main {
-      allow read, write: if request.auth != null;
+    function isAdmin() { return isMember() && get(roleDoc()).data.role == 'admin'; }
+
+    match /sales/{saleId} {
+      allow read: if isMember();
+      allow create: if isMember()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.total is int
+        && request.resource.data.total >= 0
+        && request.resource.data.total < 100000
+        && request.resource.data.t is int;
+      allow delete: if isAdmin()
+        || (isMember() && resource.data.t > request.time.toMillis() - 86400000);
+      allow update: if false;
+    }
+
+    match /settings/{doc} {
+      allow read: if isMember();
+      allow write: if isAdmin();
+    }
+
+    match /roles/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      // Admins verwalten andere Konten, aber nie die eigene Rolle (kein Aussperren)
+      allow write: if isAdmin() && uid != request.auth.uid
+        && (request.method == 'delete' || request.resource.data.role in ['admin', 'seller']);
+    }
+
+    match /requests/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['email', 'name', 't']);
+      allow delete: if isAdmin() || (signedIn() && request.auth.uid == uid);
     }
   }
 }

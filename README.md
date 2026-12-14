@@ -3,11 +3,11 @@
 Einfache Kassen-App für den Langos-Verkauf. Läuft auf Android und iPhone als Web-App vom Startbildschirm, auch offline.
 
 - 5 Sorten als große Bildkacheln: Nutella, Puderzucker, Tomate & Mozzarella, Schmand & Käse, Rauchfleisch & Käse
-- Antippen = +1, rotes **−** = −1, **×** am Bon = Sorte entfernen
+- Antippen = +1, rotes **−** = −1, „Alles leeren“ = Bon zurücksetzen
 - Gegebenes Geld über Schnellknöpfe (Passend, 5, 10, 20, 50 € – ein Tipp setzt den Betrag) oder Ziffernblock, Rückgeld wird sofort angezeigt
 - Übersicht heute/gesamt: Umsatz, verkaufte Langos, Verkäufe, Ø pro Verkauf, Stück und Umsatz pro Sorte, Storno, CSV-Export
 - Einstellungen: Preise, Gerätename, Passwort, **Alles zurücksetzen** (nur mit Passwort)
-- Optional: **zentrale Speicherung** mit Firebase, damit mehrere Handys dieselben Daten sehen
+- Optional: **zentrale Speicherung** mit Firebase, damit mehrere Handys dieselben Daten sehen – mit **Benutzerkonten**: nur freigegebene Verkäufer können kassieren, nur Admins verwalten Preise, Konten und das Zurücksetzen
 
 Standardpreise: Nutella 6 €, Puderzucker 6 €, Schmand & Käse 7 €, Rauchfleisch & Käse 9 €, Tomate & Mozzarella 9 € (in der App änderbar).
 
@@ -27,10 +27,10 @@ GitHub Pages ist bei privaten Repositories nur mit einem kostenpflichtigen GitHu
 
 ## 3. Zentrale Speicherung einrichten (Firebase, kostenlos)
 
-Ohne diesen Schritt speichert jedes Handy nur für sich. Mit Firebase sehen alle Handys dieselben Verkäufe, Preise und dasselbe Passwort, live. Fällt das Internet aus, speichert das Handy weiter und überträgt später automatisch.
+Ohne diesen Schritt speichert jedes Handy nur für sich. Mit Firebase sehen alle Handys dieselben Verkäufe und Preise, live. Jede Person meldet sich mit E-Mail und Passwort an, und nur Konten, die du als Admin freigibst, können kassieren. Fällt das Internet aus, speichert das Handy weiter und überträgt später automatisch.
 
 1. Auf <https://console.firebase.google.com> mit einem Google-Konto anmelden → **Projekt hinzufügen**, Name z. B. `langos-kasse` (Google Analytics kann aus bleiben).
-2. **Build → Authentication → Jetzt starten → Sign-in method → Anonym** aktivieren.
+2. **Build → Authentication → Jetzt starten → Sign-in method → E-Mail/Passwort** aktivieren (nur den ersten Schalter, „E-Mail-Link“ bleibt aus).
 3. **Build → Firestore Database → Datenbank erstellen** → Standort `eur3 (europe-west)` → im **Produktionsmodus** starten.
 4. In Firestore auf den Reiter **Regeln** gehen, den Inhalt der Datei [`firestore.rules`](firestore.rules) hineinkopieren und **Veröffentlichen**.
 5. **Projekteinstellungen (Zahnrad) → Allgemein → Meine Apps → Web-App hinzufügen (`</>`)**, Name `Langos-Kasse`, Hosting nicht nötig. Es wird ein `firebaseConfig`-Block angezeigt.
@@ -44,19 +44,47 @@ Ohne diesen Schritt speichert jedes Handy nur für sich. Mit Firebase sehen alle
      appId: "1:1234567890:web:abcdef"
    };
    ```
-7. Speichern (Commit). Nach ca. 1 Minute die App auf den Handys einmal neu öffnen. Unter **Einstellungen → Speicherung** steht dann „Zentral gespeichert“, oben im Kopf leuchtet ein grüner Punkt.
+7. Speichern (Commit). Nach ca. 1 Minute die App neu öffnen. Es erscheint die Anmeldung.
+
+### Dich selbst zum Admin machen (einmalig)
+
+1. In der App auf **Neues Konto anlegen**, Name, E-Mail und Passwort eingeben. Die App zeigt „Warte auf Freigabe“.
+2. In der Firebase-Konsole unter **Authentication → Users** die **User UID** deines Kontos kopieren.
+3. Unter **Firestore Database → Daten → Sammlung starten**: Sammlungs-ID `roles`, Dokument-ID = die kopierte UID, ein Feld `role` (Typ string) mit dem Wert `admin`. Speichern.
+4. Die App geht automatisch weiter zur Kasse. Unter **Einstellungen** steht „Admin“, oben im Kopf leuchtet ein grüner Punkt.
+
+### Verkäufer freigeben
+
+1. Die Verkäuferin oder der Verkäufer legt in der App ein eigenes Konto an und sieht „Warte auf Freigabe“.
+2. Du öffnest **Einstellungen → Verkäufer verwalten** und tippst auf **Freigeben**. Auf dem Handy des Verkäufers geht es sofort weiter.
+3. Dort kannst du Konten auch wieder **entfernen** oder zum **Admin** machen.
+
+Wer nicht freigegeben ist, kommt nicht über den Anmeldebildschirm hinaus und kann weder Verkäufe sehen noch buchen. Das prüft die Firebase-Datenbank selbst über die Regeln aus `firestore.rules`, nicht nur die App.
+
+Wenn sich gar keine fremden Konten anlegen sollen: In der Firebase-Konsole unter **Authentication → Einstellungen → Nutzeraktionen** „Erstellen (Registrierung) aktivieren“ ausschalten. Neue Konten legst du dann selbst unter **Authentication → Users → Nutzer hinzufügen** an und gibst sie danach in der App frei.
 
 Verkäufe, die vorher nur auf einem Handy gespeichert waren, werden beim ersten Verbinden einmalig hochgeladen.
 
 Der kostenlose Firebase-Tarif (Spark) reicht für einen Verkaufsstand bei Weitem aus (50.000 Lesevorgänge und 20.000 Schreibvorgänge pro Tag).
 
-## Passwort und Zurücksetzen
+## Rechte, Passwort und Zurücksetzen
 
-- Unter **Einstellungen → Passwort festlegen** einmal ein Passwort vergeben (mind. 4 Zeichen). Mit zentraler Speicherung gilt es für alle Handys.
-- **Alles zurücksetzen …** löscht nach Eingabe des Passworts alle Verkäufe (mit zentraler Speicherung auf allen Handys). Optional werden auch die Preise auf die Standardpreise gesetzt.
-- Passwort vergessen? In der Firebase-Konsole unter Firestore das Dokument `settings/main` öffnen und das Feld `pw` löschen. Danach kann ein neues Passwort festgelegt werden.
+**Mit zentraler Speicherung (Benutzerkonten):**
 
-**Hinweis zur Sicherheit:** Das Passwort schützt die Zurücksetzen-Funktion in der App vor versehentlichem oder unbefugtem Löschen am Stand. Die Daten selbst sind durch die Firebase-Regeln nur für Nutzer der App erreichbar. Wer die Adresse der App kennt, kann aber kassieren und die Übersicht sehen. Für einen Verkaufsstand ist das üblich. Für mehr Schutz wäre eine Anmeldung mit Benutzerkonten nötig.
+| | Admin | Verkäufer | nicht freigegeben |
+| --- | --- | --- | --- |
+| Kassieren, Übersicht ansehen | ✓ | ✓ | – |
+| Verkauf stornieren | ✓ alle | ✓ nur der letzten 24 Stunden | – |
+| Preise ändern | ✓ | – | – |
+| Konten freigeben, entfernen, zum Admin machen | ✓ | – | – |
+| Alles zurücksetzen | ✓ mit Eingabe des eigenen Admin-Passworts | – | – |
+| Eigenes Passwort ändern | ✓ | ✓ | – |
+
+- Jede Person hat ihr eigenes Login-Passwort und kann nur das eigene ändern (**Einstellungen → Mein Passwort ändern**). Das Admin-Passwort kennst und änderst nur du.
+- Passwort vergessen? Auf dem Anmeldebildschirm **Passwort vergessen?** antippen. Firebase schickt eine E-Mail zum Zurücksetzen.
+- Ein Admin kann sich nicht selbst die Rechte entziehen. So sperrst du dich nicht versehentlich aus.
+
+**Ohne zentrale Speicherung** gibt es keine Konten. Dann schützt ein einfaches Passwort pro Handy das Zurücksetzen (**Einstellungen → Passwort festlegen**).
 
 ## Dateien
 
@@ -64,6 +92,6 @@ Der kostenlose Firebase-Tarif (Spark) reicht für einen Verkaufsstand bei Weitem
 | --- | --- |
 | `index.html` | die komplette App |
 | `config.js` | Firebase-Zugangsdaten (leer = nur lokal) |
-| `firestore.rules` | Sicherheitsregeln zum Einfügen in Firebase |
+| `firestore.rules` | Sicherheitsregeln zum Einfügen in Firebase (wer was darf) |
 | `sw.js`, `manifest.webmanifest`, `icon-*.png` | Installation und Offline-Betrieb |
 | `lib/` | Firebase-Bibliotheken (v10.14.1), damit die App offline startet |

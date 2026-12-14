@@ -123,6 +123,28 @@ h2{margin:4px 0 0;font-size:18px}
 .price input{min-height:48px;font-size:20px;font-weight:700;text-align:right;padding:0 10px;border-radius:12px;border:2px solid var(--line);background:var(--bg);width:100%;user-select:text}
 .danger{min-height:52px;border-radius:14px;border:2px solid var(--red);background:none;color:var(--red);font-size:16px;font-weight:700}
 
+/* Anmeldung */
+#authv{position:fixed;inset:0;background:var(--bg);display:none;flex-direction:column;z-index:25}
+#authv.on{display:flex}
+#authv main{flex:1;overflow-y:auto;padding:24px 18px max(24px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px;max-width:440px;width:100%;margin:0 auto}
+#authv .hero-l{display:flex;justify-content:center}
+#authv .hero-l svg{width:min(70%,240px);height:auto}
+#authv h2{margin:0;font-size:24px}
+#authv label{font-size:14px;color:var(--mute);display:flex;flex-direction:column;gap:4px}
+#authv input{min-height:52px;font-size:18px;padding:0 12px;border-radius:12px;border:2px solid var(--line);background:var(--card);user-select:text}
+#authv .link{background:none;border:0;color:var(--red);font-size:16px;font-weight:700;min-height:44px;text-decoration:underline}
+:root[data-theme=dark] #authv .link{color:var(--gold)}
+#a-err{margin:0;color:#B00020;font-weight:700}
+#a-err:empty,#a-msg:empty{display:none}
+#a-msg{margin:0}
+.urow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 10px 10px 14px}
+.urow b{display:block}
+.urow small{color:var(--mute);font-size:14px;overflow-wrap:anywhere}
+.urow div:last-child{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.urow button{min-height:44px;padding:0 12px;border-radius:10px;border:2px solid var(--line);background:var(--card);font-size:14px;font-weight:700}
+.urow button.ok{background:var(--red);border-color:var(--red);color:#fff}
+.hide{display:none!important}
+
 /* Toast & Dialog */
 #toast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1E1410;color:#fff;border-radius:14px;padding:10px 10px 10px 16px;display:none;align-items:center;gap:12px;z-index:30;box-shadow:0 8px 24px rgba(0,0,0,.25);width:calc(100% - 32px);max-width:460px}
 #t-msg{flex:1}
@@ -183,13 +205,20 @@ h2{margin:4px 0 0;font-size:18px}
 </div></section>
 
 <section class="view" id="v-prices"><div class="wrap">
+  <div id="acct" class="card hide"><b id="acct-name"></b><p class="muted" id="acct-role" style="margin:0"></p><button class="ghost" id="logout" style="min-height:48px;margin-top:6px">Abmelden</button></div>
   <h2>Preise pro Langos</h2>
-  <p class="muted" style="margin:0">Änderungen gelten ab dem nächsten Verkauf. Bisherige Verkäufe behalten ihren Preis.</p>
+  <p class="muted" style="margin:0" id="price-info">Änderungen gelten ab dem nächsten Verkauf. Bisherige Verkäufe behalten ihren Preis.</p>
   <div id="prices" style="display:flex;flex-direction:column;gap:8px"></div>
   <h2>Speicherung</h2>
   <div class="card"><b id="st-title">Nur auf diesem Gerät</b><p class="muted" id="st-text" style="margin:0"></p></div>
   <div class="price" style="grid-template-columns:minmax(0,1fr) 160px"><label for="devname">Name dieses Geräts</label><input id="devname" autocomplete="off" placeholder="z. B. Kasse 1" style="font-size:17px"></div>
-  <h2>Passwort &amp; Zurücksetzen</h2>
+  <div id="users-sec" class="hide" style="display:flex;flex-direction:column;gap:8px">
+    <h2>Verkäufer verwalten</h2>
+    <p class="muted" style="margin:0">Neue Konten können erst kassieren, wenn du sie freigibst.</p>
+    <div id="reqs" style="display:flex;flex-direction:column;gap:8px"></div>
+    <div id="members" style="display:flex;flex-direction:column;gap:8px"></div>
+  </div>
+  <h2 id="pw-h">Passwort &amp; Zurücksetzen</h2>
   <p class="muted" style="margin:0" id="pw-info"></p>
   <button class="ghost" id="pwset" style="min-height:52px">Passwort festlegen</button>
   <button class="danger" id="wipe">Alles zurücksetzen …</button>
@@ -206,6 +235,25 @@ h2{margin:4px 0 0;font-size:18px}
     <div id="keys"></div>
     <div class="change" id="p-chg"><span>Rückgeld</span><b>–</b></div>
     <button class="primary" id="p-ok" style="flex:none;min-height:58px">Übernehmen</button>
+  </main>
+</div>
+
+<div id="authv" role="dialog" aria-label="Anmeldung">
+  <header><h1>Langos-Kasse</h1><span></span></header>
+  <main>
+    <div class="hero-l" id="a-pic"></div>
+    <h2 id="a-title">Anmelden</h2>
+    <p id="a-msg" class="muted"></p>
+    <form id="a-form" novalidate style="display:flex;flex-direction:column;gap:12px">
+      <label id="a-name-l">Dein Name<input id="a-name" autocomplete="name"></label>
+      <label id="a-mail-l">E-Mail<input id="a-mail" type="email" autocomplete="username" inputmode="email"></label>
+      <label id="a-pw-l">Passwort<input id="a-pw" type="password" autocomplete="current-password"></label>
+      <p id="a-err" role="alert"></p>
+      <button class="primary" id="a-go" type="submit" style="flex:none;min-height:56px">Anmelden</button>
+    </form>
+    <button class="link" id="a-switch" type="button">Neues Konto anlegen</button>
+    <button class="link" id="a-forgot" type="button">Passwort vergessen?</button>
+    <button class="ghost" id="a-out" type="button">Abmelden</button>
   </main>
 </div>
 
@@ -235,6 +283,8 @@ let S={prices:{...DEFAULT_PRICES},pw:null,sales:[]};
 try{const d=JSON.parse(ls.get(KEY)||'null');if(d&&Array.isArray(d.sales))S={...S,...d,prices:{...DEFAULT_PRICES,...(d.prices||{})}}}catch(e){}
 S.sales.forEach(x=>x.id=String(x.id));
 const saveLocal=()=>ls.set(KEY,JSON.stringify(S));
+/* Positionen eines Verkaufs als [Sorte, Menge, Preis]; ältere Verkäufe speichern sie als Liste */
+const its=s=>(s.items||[]).map(i=>Array.isArray(i)?i:[i.k,i.q,i.p]);
 
 const eur=c=>(c/100).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
 const parse=t=>{t=String(t).replace(/[^\d,.]/g,'').replace(',','.');const v=parseFloat(t);return Number.isFinite(v)?Math.round(v*100):NaN};
@@ -247,20 +297,25 @@ async function hash(pw){
 
 /* ---------- Speicher: lokal oder Firebase ---------- */
 let db=null,status=CFG?'connecting':'local',statusMsg='';
+let fdb=null,auth=null,user=null,role=null,unsubs=[],adminUnsubs=[];
+const isAdmin=()=>!CFG||role==='admin';
+const ERR={'permission-denied':'Keine Berechtigung für diese Aktion.','auth/wrong-password':'Falsches Passwort.','auth/invalid-credential':'E-Mail oder Passwort falsch.','auth/invalid-login-credentials':'E-Mail oder Passwort falsch.','auth/user-not-found':'E-Mail oder Passwort falsch.','auth/invalid-email':'Ungültige E-Mail-Adresse.','auth/email-already-in-use':'Für diese E-Mail gibt es schon ein Konto.','auth/weak-password':'Das Passwort muss mindestens 6 Zeichen haben.','auth/too-many-requests':'Zu viele Versuche. Bitte kurz warten.','auth/network-request-failed':'Keine Internetverbindung.','auth/requires-recent-login':'Bitte ab- und wieder anmelden.'};
+const errText=e=>ERR[e&&e.code]||(e&&e.message)||String(e);
+const fail=e=>{if(e&&e.code==='permission-denied')showToast(ERR['permission-denied'],false);else setStatus('error',errText(e))};
 const store={
  addSale(sale){
-  if(db){db.collection('sales').doc(sale.id).set(sale).catch(e=>setStatus('error',e.message))}
+  if(db){db.collection('sales').doc(sale.id).set(sale).catch(fail)}
   else{S.sales.push(sale);saveLocal();if(CFG)queue(['add',sale])}
   renderAll();
  },
  delSale(id){
-  if(db){db.collection('sales').doc(id).delete().catch(e=>setStatus('error',e.message))}
+  if(db){db.collection('sales').doc(id).delete().catch(fail)}
   else{S.sales=S.sales.filter(x=>x.id!==id);saveLocal();if(CFG)queue(['del',id])}
   renderAll();
  },
  setSettings(patch){
   Object.assign(S,patch);saveLocal();
-  if(db)db.doc('settings/main').set(patch,{merge:true}).catch(e=>setStatus('error',e.message));
+  if(db)db.doc('settings/main').set(patch,{merge:true}).catch(fail);
   renderAll();
  },
  async resetAll(prices){
@@ -269,7 +324,7 @@ const store={
    let batch=db.batch(),n=0;const jobs=[];
    for(const d of snap.docs){batch.delete(d.ref);if(++n===400){jobs.push(batch.commit());batch=db.batch();n=0}}
    jobs.push(batch.commit());
-   Promise.all(jobs).catch(e=>setStatus('error',e.message));
+   Promise.all(jobs).catch(fail);
   }else{S.sales=[];saveLocal()}
   if(prices)store.setSettings({prices:{...DEFAULT_PRICES}});
   renderAll();
@@ -279,42 +334,131 @@ const store={
 function queue(op){let q=[];try{q=JSON.parse(ls.get('langos-queue')||'[]')}catch(e){}q.push(op);ls.set('langos-queue',JSON.stringify(q))}
 function flushQueue(){
  let q=[];try{q=JSON.parse(ls.get('langos-queue')||'[]')}catch(e){}
- for(const [op,x] of q){if(op==='add')db.collection('sales').doc(x.id).set(x);else db.collection('sales').doc(x).delete()}
+ for(const [op,x] of q){if(op==='add')db.collection('sales').doc(x.id).set({...x,uid:user.uid}).catch(fail);else db.collection('sales').doc(x).delete().catch(fail)}
  ls.set('langos-queue','[]');
 }
 function setStatus(st,msg){status=st;statusMsg=msg||'';renderStatus()}
 function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error(src+' nicht ladbar'));document.head.appendChild(s)})}
 async function initCloud(){
  if(!CFG)return;
+ showAuth('wait');
  try{
   await loadScript('lib/firebase-app-compat.js');
   await loadScript('lib/firebase-auth-compat.js');
   await loadScript('lib/firebase-firestore-compat.js');
   firebase.initializeApp(CFG);
-  const fdb=firebase.firestore();
+  fdb=firebase.firestore();
+  if(CFG.emulator){fdb.useEmulator(CFG.emulator.host,CFG.emulator.firestore);firebase.auth().useEmulator('http://'+CFG.emulator.host+':'+CFG.emulator.auth,{disableWarnings:true})}
   try{await fdb.enablePersistence({synchronizeTabs:true})}catch(e){}
-  const auth=firebase.auth();
-  await new Promise((ok,no)=>{
-   const off=auth.onAuthStateChanged(u=>{if(u){off();ok()}});
-   const tryIn=()=>auth.signInAnonymously().catch(e=>{setStatus('offline','Anmeldung wartet auf Internet …');});
-   tryIn();addEventListener('online',tryIn);
-  });
-  db=fdb;flushQueue();
-  db.collection('sales').orderBy('t').onSnapshot({includeMetadataChanges:true},snap=>{
-   S.sales=snap.docs.map(d=>({...d.data(),id:d.id}));saveLocal();
-   if(snap.metadata.hasPendingWrites)setStatus('pending');
-   else if(snap.metadata.fromCache)setStatus('offline');
-   else setStatus('ok');
-   migrateLocal();renderAll();
-  },e=>setStatus('error',e.message));
-  let first=true;
-  db.doc('settings/main').onSnapshot(d=>{
-   const x=d.data();
-   if(!x&&first&&!d.metadata.fromCache){db.doc('settings/main').set({prices:S.prices},{merge:true})}
-   if(x){if(x.prices)S.prices={...DEFAULT_PRICES,...x.prices};S.pw=x.pw||null;saveLocal();renderAll()}
-   first=false;
-  },e=>setStatus('error',e.message));
- }catch(e){setStatus('error',e.message)}
+  auth=firebase.auth();
+  auth.onAuthStateChanged(onUser);
+ }catch(e){setStatus('error',errText(e));showAuth('login')}
+}
+function stopData(){unsubs.forEach(f=>f());adminUnsubs.forEach(f=>f());unsubs=[];adminUnsubs=[];db=null}
+let roleUnsub=null;
+function onUser(u){
+ if(roleUnsub){roleUnsub();roleUnsub=null}
+ stopData();user=u;role=null;renderAccount();
+ if(!u){showAuth('login');return}
+ showAuth('wait');
+ roleUnsub=fdb.doc('roles/'+u.uid).onSnapshot({includeMetadataChanges:true},d=>{
+  const r=d.exists?d.data().role:null;
+  if(r==='admin'||r==='seller'){
+   const changed=role!==r;role=r;
+   if(!db){startData();fdb.doc('requests/'+u.uid).delete().catch(()=>{})}else if(changed){adminUnsubs.forEach(f=>f());adminUnsubs=[];if(role==='admin')startAdmin()}
+   hideAuth();renderAll();renderAccount();
+  }else{
+   if(d.metadata.fromCache)return; // erst die Antwort vom Server abwarten
+   role=null;stopData();renderAccount();showAuth('pending');
+   fdb.doc('requests/'+u.uid).set({email:u.email||'',name:u.displayName||'',t:Date.now()}).catch(()=>{});
+  }
+ },e=>{setStatus('error',errText(e));showAuth('pending')});
+}
+function startData(){
+ db=fdb;flushQueue();
+ unsubs.push(db.collection('sales').orderBy('t').onSnapshot({includeMetadataChanges:true},snap=>{
+  S.sales=snap.docs.map(d=>({...d.data(),id:d.id}));saveLocal();
+  if(snap.metadata.hasPendingWrites)setStatus('pending');
+  else if(snap.metadata.fromCache)setStatus('offline');
+  else setStatus('ok');
+  migrateLocal();renderAll();
+ },e=>setStatus('error',errText(e))));
+ let first=true;
+ unsubs.push(db.doc('settings/main').onSnapshot(d=>{
+  const x=d.data();
+  if(!x&&first&&!d.metadata.fromCache&&role==='admin'){db.doc('settings/main').set({prices:S.prices},{merge:true}).catch(()=>{})}
+  if(x){if(x.prices)S.prices={...DEFAULT_PRICES,...x.prices};saveLocal();renderAll()}
+  first=false;
+ },e=>setStatus('error',errText(e))));
+ if(role==='admin')startAdmin();
+}
+/* Admin: Freigaben und Konten */
+let REQS=[],MEMBERS=[];
+function startAdmin(){
+ adminUnsubs.push(fdb.collection('requests').onSnapshot(q=>{REQS=q.docs.map(d=>({uid:d.id,...d.data()})).sort((a,b)=>(a.t||0)-(b.t||0));renderUsers()},()=>{}));
+ adminUnsubs.push(fdb.collection('roles').onSnapshot(q=>{MEMBERS=q.docs.map(d=>({uid:d.id,...d.data()}));renderUsers()},()=>{}));
+}
+function renderUsers(){
+ const show=!!CFG&&role==='admin';
+ $('users-sec').classList.toggle('hide',!show);if(!show)return;
+ const open=REQS.filter(r=>!MEMBERS.some(m=>m.uid===r.uid));
+ $('reqs').innerHTML=open.length?open.map(r=>`<div class="urow"><div><b>${esc(r.name||'Ohne Namen')}</b><small>${esc(r.email||'')} · wartet auf Freigabe</small></div><div><button class="ok" data-approve="${esc(r.uid)}">Freigeben</button><button data-reject="${esc(r.uid)}">Ablehnen</button></div></div>`).join(''):'<p class="muted" style="margin:0">Keine offenen Anfragen.</p>';
+ $('members').innerHTML=MEMBERS.sort((a,b)=>(a.role===b.role?0:a.role==='admin'?-1:1)).map(m=>{
+  const me=user&&m.uid===user.uid;
+  return `<div class="urow"><div><b>${esc(m.name||m.email||'Konto')}${me?' (du)':''}</b><small>${esc(m.email||'')} · ${m.role==='admin'?'Admin':'Verkäufer'}</small></div><div>${me?'':`<button data-mkrole="${esc(m.uid)}" data-r="${m.role==='admin'?'seller':'admin'}">${m.role==='admin'?'Zum Verkäufer':'Zum Admin'}</button><button data-remove="${esc(m.uid)}">Entfernen</button>`}</div></div>`}).join('');
+}
+$('users-sec').onclick=e=>{
+ const t=e.target.closest('button');if(!t||!fdb)return;
+ if(t.dataset.approve){const r=REQS.find(x=>x.uid===t.dataset.approve);if(!r)return;const b=fdb.batch();b.set(fdb.doc('roles/'+r.uid),{role:'seller',email:r.email||'',name:r.name||''});b.delete(fdb.doc('requests/'+r.uid));b.commit().then(()=>showToast((r.name||r.email)+' freigegeben',false)).catch(fail)}
+ else if(t.dataset.reject){fdb.doc('requests/'+t.dataset.reject).delete().catch(fail)}
+ else if(t.dataset.mkrole){fdb.doc('roles/'+t.dataset.mkrole).set({role:t.dataset.r},{merge:true}).catch(fail)}
+ else if(t.dataset.remove){const m=MEMBERS.find(x=>x.uid===t.dataset.remove);modal({msg:`${m&&(m.name||m.email)||'Dieses Konto'} entfernen? Es kann danach nicht mehr kassieren.`,ok:'Entfernen',onOk:()=>fdb.doc('roles/'+t.dataset.remove).delete().catch(fail)})}
+};
+
+/* Anmeldebildschirm */
+let aMode='login';
+function showAuth(mode){
+ aMode=mode;$('authv').classList.add('on');$('a-err').textContent='';
+ const form=mode==='login'||mode==='register';
+ $('a-form').classList.toggle('hide',!form);
+ $('a-name-l').classList.toggle('hide',mode!=='register');
+ $('a-pw').autocomplete=mode==='register'?'new-password':'current-password';
+ $('a-switch').classList.toggle('hide',!form);$('a-forgot').classList.toggle('hide',mode!=='login');
+ $('a-out').classList.toggle('hide',mode!=='pending');
+ $('a-switch').textContent=mode==='register'?'Ich habe schon ein Konto':'Neues Konto anlegen';
+ $('a-go').textContent=mode==='register'?'Konto anlegen':'Anmelden';
+ $('a-title').textContent={login:'Anmelden',register:'Neues Konto',pending:'Warte auf Freigabe',wait:'Verbinde …'}[mode];
+ $('a-msg').textContent={login:'Nur freigegebene Konten können kassieren.',register:'Nach dem Anlegen muss der Admin dein Konto freigeben.',pending:user?`Dein Konto (${user.email}) ist angelegt. Sobald der Admin es freigibt, geht es hier automatisch weiter.`:'',wait:''}[mode];
+}
+const hideAuth=()=>$('authv').classList.remove('on');
+$('a-switch').onclick=()=>showAuth(aMode==='register'?'login':'register');
+$('a-out').onclick=()=>logout();
+$('a-forgot').onclick=async()=>{
+ const m=$('a-mail').value.trim();if(!m){$('a-err').textContent='Bitte zuerst die E-Mail eingeben.';return}
+ try{await auth.sendPasswordResetEmail(m);$('a-err').textContent='';$('a-msg').textContent='E-Mail zum Zurücksetzen des Passworts wurde gesendet.'}catch(e){$('a-err').textContent=errText(e)}
+};
+$('a-form').onsubmit=async e=>{
+ e.preventDefault();if(!auth)return;
+ const mail=$('a-mail').value.trim(),pw=$('a-pw').value,name=$('a-name').value.trim();
+ $('a-err').textContent='';$('a-go').disabled=true;
+ try{
+  if(aMode==='register'){
+   if(!name)throw{message:'Bitte deinen Namen eingeben.'};
+   const c=await auth.createUserWithEmailAndPassword(mail,pw);
+   await c.user.updateProfile({displayName:name});
+   await fdb.doc('requests/'+c.user.uid).set({email:mail,name,t:Date.now()});
+  }else await auth.signInWithEmailAndPassword(mail,pw);
+  $('a-pw').value='';
+ }catch(x){$('a-err').textContent=errText(x)}
+ finally{$('a-go').disabled=false}
+};
+async function logout(){
+ S.sales=[];saveLocal();renderAll();
+ try{await auth.signOut()}catch(e){}
+}
+async function reauth(pw){
+ const cred=firebase.auth.EmailAuthProvider.credential(user.email,pw);
+ await user.reauthenticateWithCredential(cred);
 }
 /* Verkäufe, die vor der Einrichtung nur lokal gespeichert waren, einmalig hochladen */
 let migrated=false;
@@ -324,7 +468,7 @@ function migrateLocal(){
   const d=JSON.parse(ls.get('langos-kasse-v1')||'null');
   if(d&&Array.isArray(d.sales)&&d.sales.length){
    const batch=db.batch();
-   for(const s of d.sales.slice(0,450)){const id=String(s.id).includes('-')?String(s.id):s.id+'-'+DEV;batch.set(db.collection('sales').doc(id),{...s,id})}
+   for(const s of d.sales.slice(0,450)){const id=String(s.id).includes('-')?String(s.id):s.id+'-'+DEV;batch.set(db.collection('sales').doc(id),{...s,id,uid:user.uid,items:its(s).map(([k,q,p])=>({k,q,p}))})}
    batch.commit().catch(()=>{});
   }
  }catch(e){}
@@ -392,7 +536,8 @@ $('sell').onclick=()=>{
  const tot=total();if(!tot)return;
  if(given!=null&&given<tot){showToast('Es fehlen noch '+eur(tot-given),false);return}
  const now=Date.now();
- const sale={id:now+'-'+DEV,t:now,items:SORTS.filter(s=>cart[s.id]).map(s=>[s.id,cart[s.id],S.prices[s.id]]),total:tot,given:given==null?tot:given,dev:DEVNAME||DEV};
+ const sale={id:now+'-'+DEV,t:now,items:SORTS.filter(s=>cart[s.id]).map(s=>({k:s.id,q:cart[s.id],p:S.prices[s.id]})),total:tot,given:given==null?tot:given,dev:DEVNAME||(user&&(user.displayName||user.email))||DEV};
+ if(user)sale.uid=user.uid;
  const ch=sale.given-tot,old={cart,given};
  cart={};given=null;
  store.addSale(sale);
@@ -428,7 +573,7 @@ const inRange=r=>r==='today'?S.sales.filter(s=>s.t>=startOfDay()):S.sales;
 function agg(list){
  const per={};for(const s of SORTS)per[s.id]={q:0,rev:0};
  let units=0,rev=0;
- for(const sale of list){rev+=sale.total;for(const [k,q,p] of sale.items){if(!per[k])continue;per[k].q+=q;per[k].rev+=q*p;units+=q}}
+ for(const sale of list){rev+=sale.total;for(const [k,q,p] of its(sale)){if(!per[k])continue;per[k].q+=q;per[k].rev+=q*p;units+=q}}
  return {per,units,rev,n:list.length};
 }
 const fmtTime=t=>new Date(t).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
@@ -442,7 +587,7 @@ function renderStats(){
  const mx=Math.max(1,...SORTS.map(s=>a.per[s.id].q));
  $('sorts').innerHTML=SORTS.map(s=>`<div class="srow">${langos(s.id)}<div><div class="nm">${esc(s.name)}</div><div class="bar"><div style="width:${a.per[s.id].q/mx*100}%"></div></div></div><div class="q"><b>${a.per[s.id].q}×</b><span>${eur(a.per[s.id].rev)}</span></div></div>`).join('');
  const nm=Object.fromEntries(SORTS.map(s=>[s.id,s.short]));
- $('sales').innerHTML=list.length?list.reverse().slice(0,200).map(s=>`<div class="sale"><time>${range==='all'?fmtDate(s.t)+' ':''}${fmtTime(s.t)}</time><span class="it">${s.items.map(([k,q])=>q+'× '+esc(nm[k]||k)).join(', ')}${s.dev&&CFG?' · '+esc(s.dev):''}</span><b>${eur(s.total)}</b><button data-storno="${esc(s.id)}">Storno</button></div>`).join(''):'<p class="muted" style="margin:0">Noch keine Verkäufe.</p>';
+ $('sales').innerHTML=list.length?list.reverse().slice(0,200).map(s=>`<div class="sale"><time>${range==='all'?fmtDate(s.t)+' ':''}${fmtTime(s.t)}</time><span class="it">${its(s).map(([k,q])=>q+'× '+esc(nm[k]||k)).join(', ')}${s.dev&&CFG?' · '+esc(s.dev):''}</span><b>${eur(s.total)}</b><button data-storno="${esc(s.id)}">Storno</button></div>`).join(''):'<p class="muted" style="margin:0">Noch keine Verkäufe.</p>';
 }
 $('r-today').onclick=()=>{range='today';renderStats()};
 $('r-all').onclick=()=>{range='all';renderStats()};
@@ -454,14 +599,23 @@ $('sales').onclick=e=>{
 $('csv').onclick=async()=>{
  const nm=Object.fromEntries(SORTS.map(s=>[s.id,s.name]));
  const rows=[['Datum','Uhrzeit','Gerät','Sorte','Menge','Einzelpreis','Betrag']];
- for(const s of inRange(range).slice().sort((a,b)=>a.t-b.t))for(const [k,q,p] of s.items)rows.push([new Date(s.t).toLocaleDateString('de-DE'),fmtTime(s.t),s.dev||'',nm[k]||k,q,(p/100).toFixed(2).replace('.',','),(q*p/100).toFixed(2).replace('.',',')]);
+ for(const s of inRange(range).slice().sort((a,b)=>a.t-b.t))for(const [k,q,p] of its(s))rows.push([new Date(s.t).toLocaleDateString('de-DE'),fmtTime(s.t),s.dev||'',nm[k]||k,q,(p/100).toFixed(2).replace('.',','),(q*p/100).toFixed(2).replace('.',',')]);
  const txt=rows.map(r=>r.join(';')).join('\n');
  try{await navigator.clipboard.writeText(txt);showToast('CSV kopiert ('+(rows.length-1)+' Zeilen)',false)}catch(e){showToast('Kopieren nicht möglich',false)}
 };
 
 /* ---------- Einstellungen ---------- */
 $('prices').innerHTML=SORTS.map(s=>`<div class="price">${langos(s.id)}<label for="p-${s.id}">${esc(s.name)}</label><input id="p-${s.id}" inputmode="decimal" autocomplete="off"></div>`).join('');
-function renderPrices(){for(const s of SORTS){const i=$('p-'+s.id);if(document.activeElement!==i)i.value=eur(S.prices[s.id])}}
+function renderPrices(){
+ for(const s of SORTS){const i=$('p-'+s.id);i.disabled=!isAdmin();if(document.activeElement!==i)i.value=eur(S.prices[s.id])}
+ $('price-info').textContent=isAdmin()?'Änderungen gelten ab dem nächsten Verkauf. Bisherige Verkäufe behalten ihren Preis.':'Preise kann nur der Admin ändern.';
+}
+function renderAccount(){
+ $('acct').classList.toggle('hide',!(CFG&&user));
+ if(user){$('acct-name').textContent='Angemeldet: '+(user.displayName||user.email);$('acct-role').textContent=(role==='admin'?'Admin':role==='seller'?'Verkäufer':'Nicht freigegeben')+' · '+user.email}
+ renderUsers();renderPw();
+}
+$('logout').onclick=()=>modal({msg:'Wirklich abmelden? Danach ist eine neue Anmeldung nötig.',ok:'Abmelden',onOk:logout});
 for(const s of SORTS){
  const inp=$('p-'+s.id);
  inp.onfocus=()=>{inp.value=(S.prices[s.id]/100).toFixed(2).replace('.',',');inp.select()};
@@ -485,11 +639,30 @@ function renderStatus(){
  dot.title=T[0];
 }
 function renderPw(){
+ if(CFG){
+  $('pw-h').textContent=role==='admin'?'Passwort & Zurücksetzen':'Passwort';
+  $('pw-info').textContent=role==='admin'?'Zum Zurücksetzen aller Daten ist dein Admin-Passwort nötig. Nur Admins sehen diese Funktion.':'Hier kannst du das Passwort deines eigenen Kontos ändern.';
+  $('pwset').textContent='Mein Passwort ändern';
+  $('wipe').classList.toggle('hide',role!=='admin');
+  return;
+ }
  $('pw-info').textContent=S.pw?'Ein Passwort ist festgelegt. Es wird zum Zurücksetzen aller Daten gebraucht.':'Lege zuerst ein Passwort fest. Ohne Passwort kann nichts zurückgesetzt werden.';
  $('pwset').textContent=S.pw?'Passwort ändern':'Passwort festlegen';
 }
 const pwField=(id,l,ac)=>`<label>${l}<input type="password" id="${id}" autocomplete="${ac||'current-password'}"></label>`;
-$('pwset').onclick=()=>modal({
+$('pwset').onclick=()=>CFG?modal({
+ title:'Mein Passwort ändern',
+ body:pwField('f-old','Bisheriges Passwort')+pwField('f-new','Neues Passwort (mind. 6 Zeichen)','new-password')+pwField('f-rep','Neues Passwort wiederholen','new-password'),
+ ok:'Speichern',
+ async onOk(){
+  const n=$('f-new').value;
+  if(n.length<6)return 'Das Passwort muss mindestens 6 Zeichen haben.';
+  if(n!==$('f-rep').value)return 'Die Passwörter stimmen nicht überein.';
+  try{await reauth($('f-old').value)}catch(e){return 'Das bisherige Passwort ist falsch.'}
+  try{await user.updatePassword(n)}catch(e){return errText(e)}
+  showToast('Passwort geändert',false);
+ }
+}):modal({
  title:S.pw?'Passwort ändern':'Passwort festlegen',
  body:(S.pw?pwField('f-old','Bisheriges Passwort'):'')+pwField('f-new','Neues Passwort (mind. 4 Zeichen)','new-password')+pwField('f-rep','Neues Passwort wiederholen','new-password'),
  ok:'Speichern',
@@ -502,6 +675,20 @@ $('pwset').onclick=()=>modal({
  }
 });
 $('wipe').onclick=()=>{
+ if(CFG){
+  if(role!=='admin')return;
+  modal({
+   title:'Alles zurücksetzen',
+   msg:`${S.sales.length===1?'Der eine Verkauf wird':'Alle '+S.sales.length+' Verkäufe werden'} auf allen Handys gelöscht. Das kann nicht rückgängig gemacht werden.`,
+   body:pwField('f-pw','Dein Admin-Passwort')+'<label class="cb"><input type="checkbox" id="f-prices"> Preise auf Standard zurücksetzen</label>',
+   ok:'Alles löschen',
+   async onOk(){
+    try{await reauth($('f-pw').value)}catch(e){return e.code==='auth/network-request-failed'?ERR[e.code]:'Falsches Passwort.'}
+    await store.resetAll($('f-prices').checked);cart={};given=null;renderAll();showToast('Alles zurückgesetzt',false);
+   }
+  });
+  return;
+ }
  if(!S.pw){modal({title:'Kein Passwort',msg:'Bitte lege zuerst ein Passwort fest.',ok:'Passwort festlegen',onOk:()=>{setTimeout(()=>$('pwset').click(),0)}});return}
  modal({
   title:'Alles zurücksetzen',
@@ -547,6 +734,7 @@ $('tabs').onclick=e=>{
 };
 
 function renderAll(){renderKasse();renderStats();renderPrices();renderPw()}
+$('a-pic').innerHTML=langos('tomate');
 renderAll();renderStatus();
 setInterval(renderToday,60000);
 initCloud();

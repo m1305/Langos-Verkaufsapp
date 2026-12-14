@@ -16,7 +16,7 @@ Standardpreise: Nutella 6 €, Puderzucker 6 €, Schmand & Käse 7 €, Rauchfl
 1. Im Repository auf **Settings → Pages** gehen.
 2. Unter *Build and deployment* bei **Source** „Deploy from a branch“ wählen, Branch **main**, Ordner **/ (root)**, speichern.
 3. Nach ca. 1 Minute ist die App erreichbar unter
-   `https://m1305.github.io/langos-verkaufsapp/`
+   `https://m1305.github.io/Langos-Verkaufsapp/` (Groß-/Kleinschreibung beachten, sie muss genau dem Repository-Namen entsprechen)
 
 GitHub Pages ist bei privaten Repositories nur mit einem kostenpflichtigen GitHub-Tarif verfügbar. Bei einem kostenlosen Konto muss das Repository dafür öffentlich sein. Das ist unbedenklich: Im Code stehen keine Geheimnisse, und die Verkaufsdaten liegen in Firebase, nicht auf GitHub.
 

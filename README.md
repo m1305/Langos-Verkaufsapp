@@ -76,7 +76,7 @@ Der kostenlose Firebase-Tarif (Spark) reicht für einen Verkaufsstand bei Weitem
 | | Admin | Verkäufer | nicht freigegeben |
 | --- | --- | --- | --- |
 | Kassieren, Übersicht ansehen | ✓ | ✓ | – |
-| Verkauf stornieren | ✓ alle | ✓ nur der letzten 24 Stunden | – |
+| Verkauf stornieren | ✓ alle | ✓ nur selbst gebuchte | – |
 | Preise ändern | ✓ | – | – |
 | Konten freigeben, entfernen, zum Admin machen | ✓ | – | – |
 | Alles zurücksetzen | ✓ mit Eingabe des eigenen Admin-Passworts | – | – |
@@ -86,6 +86,7 @@ Der kostenlose Firebase-Tarif (Spark) reicht für einen Verkaufsstand bei Weitem
 - Benutzernamen sind intern Adressen ohne echtes Postfach (`max@user.<authDomain>`). Deshalb gibt es für sie keine E-Mail zum Zurücksetzen.
 - **Verkäufer hat das Passwort vergessen:** Das Konto in der Firebase-Konsole unter **Authentication → Users** löschen (⋮ → Konto löschen). Die Person legt mit demselben Benutzernamen ein neues Konto an, und du gibst es in der App wieder frei.
 - **Du hast dein Admin-Passwort vergessen:** Auf dem Anmeldebildschirm deine E-Mail eingeben und **Passwort vergessen?** antippen. Firebase schickt dir eine E-Mail zum Zurücksetzen.
+- In der Übersicht sind Verkäufe, die nicht vom Admin gebucht wurden, gelb hinterlegt und mit dem Namen des Verkäufers markiert.
 - Ein Admin kann sich nicht selbst die Rechte entziehen. So sperrst du dich nicht versehentlich aus.
 
 **Ohne zentrale Speicherung** gibt es keine Konten. Dann schützt ein einfaches Passwort pro Handy das Zurücksetzen (**Einstellungen → Passwort festlegen**).

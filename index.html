@@ -112,6 +112,10 @@ h2{margin:4px 0 0;font-size:18px}
 .sale .it{font-size:14px;color:var(--mute)}
 .sale b{white-space:nowrap}
 .sale button{min-height:44px;padding:0 12px;border-radius:10px;border:2px solid var(--line);background:var(--card);font-size:14px}
+.sale.other{background:light-dark(#FFF4DC,#3A2C12);border-color:light-dark(#F2C56B,#7A5A1E)}
+.who{display:inline-block;font-size:13px;font-weight:700;padding:1px 8px;border-radius:10px;margin-left:4px;background:var(--line);color:var(--ink);white-space:nowrap}
+.sale.other .who{background:var(--gold);color:#1E1410}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:14px;color:var(--mute);align-items:center}
 .muted{color:var(--mute);font-size:15px}
 .two{display:flex;gap:8px;flex-wrap:wrap}
 .two button{flex:1 1 140px;min-height:48px;border-radius:14px;border:2px solid var(--line);background:var(--card);font-size:15px}
@@ -200,6 +204,7 @@ h2{margin:4px 0 0;font-size:18px}
   <h2>Pro Sorte</h2>
   <div id="sorts" style="display:flex;flex-direction:column;gap:10px"></div>
   <h2>Verkäufe</h2>
+  <div class="legend hide" id="sales-legend"><span><span class="who">Name</span> vom Admin gebucht</span><span><span class="who" style="background:var(--gold);color:#1E1410">Name</span> von Verkäufern gebucht (gelb hinterlegt)</span></div>
   <div id="sales" style="display:flex;flex-direction:column;gap:8px"></div>
   <div class="two"><button id="csv">Als CSV kopieren</button></div>
 </div></section>
@@ -413,7 +418,7 @@ $('reg-open').onchange=()=>{
 };
 function startAdmin(){
  adminUnsubs.push(fdb.collection('requests').onSnapshot(q=>{REQS=q.docs.map(d=>({uid:d.id,...d.data()})).sort((a,b)=>(a.t||0)-(b.t||0));renderUsers()},()=>{}));
- adminUnsubs.push(fdb.collection('roles').onSnapshot(q=>{MEMBERS=q.docs.map(d=>({uid:d.id,...d.data()}));renderUsers()},()=>{}));
+ adminUnsubs.push(fdb.collection('roles').onSnapshot(q=>{MEMBERS=q.docs.map(d=>({uid:d.id,...d.data()}));renderUsers();renderStats()},()=>{}));
 }
 function renderUsers(){
  const show=!!CFG&&role==='admin';
@@ -571,7 +576,7 @@ $('sell').onclick=()=>{
  if(given!=null&&given<tot){showToast('Es fehlen noch '+eur(tot-given),false);return}
  const now=Date.now();
  const sale={id:now+'-'+DEV,t:now,items:SORTS.filter(s=>cart[s.id]).map(s=>({k:s.id,q:cart[s.id],p:S.prices[s.id]})),total:tot,given:given==null?tot:given,dev:user?(user.displayName||uname(user.email)):''};
- if(user)sale.uid=user.uid;
+ if(user){sale.uid=user.uid;if(role==='admin')sale.adm=true}
  const ch=sale.given-tot,old={cart,given};
  cart={};given=null;
  store.addSale(sale);
@@ -621,7 +626,12 @@ function renderStats(){
  const mx=Math.max(1,...SORTS.map(s=>a.per[s.id].q));
  $('sorts').innerHTML=SORTS.map(s=>`<div class="srow">${langos(s.id)}<div><div class="nm">${esc(s.name)}</div><div class="bar"><div style="width:${a.per[s.id].q/mx*100}%"></div></div></div><div class="q"><b>${a.per[s.id].q}×</b><span>${eur(a.per[s.id].rev)}</span></div></div>`).join('');
  const nm=Object.fromEntries(SORTS.map(s=>[s.id,s.short]));
- $('sales').innerHTML=list.length?list.reverse().slice(0,200).map(s=>`<div class="sale"><time>${range==='all'?fmtDate(s.t)+' ':''}${fmtTime(s.t)}</time><span class="it">${its(s).map(([k,q])=>q+'× '+esc(nm[k]||k)).join(', ')}${s.dev&&CFG?' · '+esc(s.dev):''}</span><b>${eur(s.total)}</b><button data-storno="${esc(s.id)}">Storno</button></div>`).join(''):'<p class="muted" style="margin:0">Noch keine Verkäufe.</p>';
+ const adminSale=x=>x.adm===true||MEMBERS.some(m=>m.uid===x.uid&&m.role==='admin');
+ const canStorno=x=>!CFG||role==='admin'||(user&&x.uid===user.uid);
+ $('sales-legend').classList.toggle('hide',!CFG||!list.length);
+ $('sales').innerHTML=list.length?list.reverse().slice(0,200).map(s=>{
+  const other=CFG&&!adminSale(s);
+  return `<div class="sale${other?' other':''}"><time>${range==='all'?fmtDate(s.t)+' ':''}${fmtTime(s.t)}</time><span class="it">${its(s).map(([k,q])=>q+'× '+esc(nm[k]||k)).join(', ')}${CFG&&s.dev?` <span class="who">${esc(s.dev)}</span>`:''}</span><b>${eur(s.total)}</b>${canStorno(s)?`<button data-storno="${esc(s.id)}">Storno</button>`:'<span></span>'}</div>`}).join(''):'<p class="muted" style="margin:0">Noch keine Verkäufe.</p>';
 }
 $('r-today').onclick=()=>{range='today';renderStats()};
 $('r-all').onclick=()=>{range='all';renderStats()};

@@ -2,7 +2,8 @@ rules_version = '2';
 // Langos-Kasse – Zugriffsregeln
 //  - Nur freigegebene Konten (Dokument roles/{uid} mit role "admin" oder "seller") sehen Daten und buchen.
 //  - Nur Admins ändern Preise/Einstellungen, geben Konten frei und löschen beliebige Verkäufe.
-//  - Verkäufer dürfen nur Verkäufe der letzten 24 Stunden stornieren.
+//  - Verkäufer dürfen nur ihre eigenen Verkäufe stornieren; Admins alle.
+//  - Nur Admins dürfen Verkäufe als Admin-Verkauf (adm: true) kennzeichnen.
 //  - Neue Konten dürfen nur ihre eigene Freigabe-Anfrage (requests/{uid}) anlegen.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -23,9 +24,10 @@ service cloud.firestore {
         && request.resource.data.total is int
         && request.resource.data.total >= 0
         && request.resource.data.total < 100000
-        && request.resource.data.t is int;
+        && request.resource.data.t is int
+        && (request.resource.data.get('adm', false) == false || isAdmin());
       allow delete: if isAdmin()
-        || (isMember() && resource.data.t > request.time.toMillis() - 86400000);
+        || (isMember() && resource.data.uid == request.auth.uid);
       allow update: if false;
     }
 

@@ -1,14 +1,13 @@
 /*
- * Zentrale Speicherung (Firebase) – hier die Daten aus der Firebase-Konsole eintragen.
- * Solange hier null steht, speichert jedes Handy nur für sich.
- * Anleitung: README.md, Abschnitt "Zentrale Speicherung einrichten".
- *
- * Beispiel:
- * window.LANGOS_FIREBASE = {
- *   apiKey: "AIza...",
- *   authDomain: "mein-langos.firebaseapp.com",
- *   projectId: "mein-langos",
- *   appId: "1:123:web:abc"
- * };
+ * Zentrale Speicherung (Firebase) für die Langos-Kasse.
+ * Diese Werte sind nicht geheim; geschützt werden die Daten durch die Regeln in firestore.rules.
+ * Steht hier null, speichert jedes Handy nur für sich.
  */
-window.LANGOS_FIREBASE = null;
+window.LANGOS_FIREBASE = {
+  apiKey: "AIzaSyC_WkJgAmIim81VPC8ZirCgTyXbKazmo50",
+  authDomain: "langos-kasse.firebaseapp.com",
+  projectId: "langos-kasse",
+  storageBucket: "langos-kasse.firebasestorage.app",
+  messagingSenderId: "939137976125",
+  appId: "1:939137976125:web:7f5b5856762f9a8623a754"
+};

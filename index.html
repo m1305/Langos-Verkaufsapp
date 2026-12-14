@@ -246,7 +246,7 @@ h2{margin:4px 0 0;font-size:18px}
     <p id="a-msg" class="muted"></p>
     <form id="a-form" novalidate style="display:flex;flex-direction:column;gap:12px">
       <label id="a-name-l">Dein Name<input id="a-name" autocomplete="name"></label>
-      <label id="a-mail-l">E-Mail<input id="a-mail" type="email" autocomplete="username" inputmode="email"></label>
+      <label id="a-mail-l"><span id="a-mail-t">Benutzername</span><input id="a-mail" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
       <label id="a-pw-l">Passwort<input id="a-pw" type="password" autocomplete="current-password"></label>
       <p id="a-err" role="alert"></p>
       <button class="primary" id="a-go" type="submit" style="flex:none;min-height:56px">Anmelden</button>
@@ -299,7 +299,12 @@ async function hash(pw){
 let db=null,status=CFG?'connecting':'local',statusMsg='';
 let fdb=null,auth=null,user=null,role=null,unsubs=[],adminUnsubs=[];
 const isAdmin=()=>!CFG||role==='admin';
-const ERR={'permission-denied':'Keine Berechtigung für diese Aktion.','auth/wrong-password':'Falsches Passwort.','auth/invalid-credential':'E-Mail oder Passwort falsch.','auth/invalid-login-credentials':'E-Mail oder Passwort falsch.','auth/user-not-found':'E-Mail oder Passwort falsch.','auth/invalid-email':'Ungültige E-Mail-Adresse.','auth/email-already-in-use':'Für diese E-Mail gibt es schon ein Konto.','auth/weak-password':'Das Passwort muss mindestens 6 Zeichen haben.','auth/too-many-requests':'Zu viele Versuche. Bitte kurz warten.','auth/network-request-failed':'Keine Internetverbindung.','auth/requires-recent-login':'Bitte ab- und wieder anmelden.'};
+const ERR={'permission-denied':'Keine Berechtigung für diese Aktion.','auth/wrong-password':'Benutzername oder Passwort falsch.','auth/invalid-credential':'Benutzername oder Passwort falsch.','auth/invalid-login-credentials':'Benutzername oder Passwort falsch.','auth/user-not-found':'Benutzername oder Passwort falsch.','auth/invalid-email':'Ungültiger Benutzername bzw. ungültige E-Mail.','auth/email-already-in-use':'Diesen Benutzernamen bzw. diese E-Mail gibt es schon.','auth/weak-password':'Das Passwort muss mindestens 6 Zeichen haben.','auth/too-many-requests':'Zu viele Versuche. Bitte kurz warten.','auth/network-request-failed':'Keine Internetverbindung.','auth/requires-recent-login':'Bitte ab- und wieder anmelden.'};
+/* Benutzername → interne Adresse (kein echtes Postfach); mit @ ist es eine echte E-Mail */
+const UDOM=()=>'@user.'+((CFG&&CFG.authDomain)||'langos-kasse.app');
+const toLogin=v=>{v=v.trim().toLowerCase();return v.includes('@')?v:v+UDOM()};
+const uname=m=>!m?'':m.endsWith(UDOM())?m.slice(0,-UDOM().length):m;
+const validUser=v=>v.includes('@')||/^[a-z0-9][a-z0-9._-]{2,29}$/.test(v.trim().toLowerCase());
 const errText=e=>ERR[e&&e.code]||(e&&e.message)||String(e);
 const fail=e=>{if(e&&e.code==='permission-denied')showToast(ERR['permission-denied'],false);else setStatus('error',errText(e))};
 const store={
@@ -402,17 +407,17 @@ function renderUsers(){
  const show=!!CFG&&role==='admin';
  $('users-sec').classList.toggle('hide',!show);if(!show)return;
  const open=REQS.filter(r=>!MEMBERS.some(m=>m.uid===r.uid));
- $('reqs').innerHTML=open.length?open.map(r=>`<div class="urow"><div><b>${esc(r.name||'Ohne Namen')}</b><small>${esc(r.email||'')} · wartet auf Freigabe</small></div><div><button class="ok" data-approve="${esc(r.uid)}">Freigeben</button><button data-reject="${esc(r.uid)}">Ablehnen</button></div></div>`).join(''):'<p class="muted" style="margin:0">Keine offenen Anfragen.</p>';
+ $('reqs').innerHTML=open.length?open.map(r=>`<div class="urow"><div><b>${esc(r.name||'Ohne Namen')}</b><small>${esc(uname(r.email))} · wartet auf Freigabe</small></div><div><button class="ok" data-approve="${esc(r.uid)}">Freigeben</button><button data-reject="${esc(r.uid)}">Ablehnen</button></div></div>`).join(''):'<p class="muted" style="margin:0">Keine offenen Anfragen.</p>';
  $('members').innerHTML=MEMBERS.sort((a,b)=>(a.role===b.role?0:a.role==='admin'?-1:1)).map(m=>{
   const me=user&&m.uid===user.uid;
-  return `<div class="urow"><div><b>${esc(m.name||m.email||'Konto')}${me?' (du)':''}</b><small>${esc(m.email||'')} · ${m.role==='admin'?'Admin':'Verkäufer'}</small></div><div>${me?'':`<button data-mkrole="${esc(m.uid)}" data-r="${m.role==='admin'?'seller':'admin'}">${m.role==='admin'?'Zum Verkäufer':'Zum Admin'}</button><button data-remove="${esc(m.uid)}">Entfernen</button>`}</div></div>`}).join('');
+  return `<div class="urow"><div><b>${esc(m.name||uname(m.email)||'Konto')}${me?' (du)':''}</b><small>${esc(uname(m.email))} · ${m.role==='admin'?'Admin':'Verkäufer'}</small></div><div>${me?'':`<button data-mkrole="${esc(m.uid)}" data-r="${m.role==='admin'?'seller':'admin'}">${m.role==='admin'?'Zum Verkäufer':'Zum Admin'}</button><button data-remove="${esc(m.uid)}">Entfernen</button>`}</div></div>`}).join('');
 }
 $('users-sec').onclick=e=>{
  const t=e.target.closest('button');if(!t||!fdb)return;
- if(t.dataset.approve){const r=REQS.find(x=>x.uid===t.dataset.approve);if(!r)return;const b=fdb.batch();b.set(fdb.doc('roles/'+r.uid),{role:'seller',email:r.email||'',name:r.name||''});b.delete(fdb.doc('requests/'+r.uid));b.commit().then(()=>showToast((r.name||r.email)+' freigegeben',false)).catch(fail)}
+ if(t.dataset.approve){const r=REQS.find(x=>x.uid===t.dataset.approve);if(!r)return;const b=fdb.batch();b.set(fdb.doc('roles/'+r.uid),{role:'seller',email:r.email||'',name:r.name||''});b.delete(fdb.doc('requests/'+r.uid));b.commit().then(()=>showToast((r.name||uname(r.email))+' freigegeben',false)).catch(fail)}
  else if(t.dataset.reject){fdb.doc('requests/'+t.dataset.reject).delete().catch(fail)}
  else if(t.dataset.mkrole){fdb.doc('roles/'+t.dataset.mkrole).set({role:t.dataset.r},{merge:true}).catch(fail)}
- else if(t.dataset.remove){const m=MEMBERS.find(x=>x.uid===t.dataset.remove);modal({msg:`${m&&(m.name||m.email)||'Dieses Konto'} entfernen? Es kann danach nicht mehr kassieren.`,ok:'Entfernen',onOk:()=>fdb.doc('roles/'+t.dataset.remove).delete().catch(fail)})}
+ else if(t.dataset.remove){const m=MEMBERS.find(x=>x.uid===t.dataset.remove);modal({msg:`${m&&(m.name||uname(m.email))||'Dieses Konto'} entfernen? Es kann danach nicht mehr kassieren.`,ok:'Entfernen',onOk:()=>fdb.doc('roles/'+t.dataset.remove).delete().catch(fail)})}
 };
 
 /* Anmeldebildschirm */
@@ -427,27 +432,30 @@ function showAuth(mode){
  $('a-out').classList.toggle('hide',mode!=='pending');
  $('a-switch').textContent=mode==='register'?'Ich habe schon ein Konto':'Neues Konto anlegen';
  $('a-go').textContent=mode==='register'?'Konto anlegen':'Anmelden';
+ $('a-mail-t').textContent=mode==='register'?'Benutzername (Admin: E-Mail)':'Benutzername oder E-Mail';
  $('a-title').textContent={login:'Anmelden',register:'Neues Konto',pending:'Warte auf Freigabe',wait:'Verbinde …'}[mode];
- $('a-msg').textContent={login:'Nur freigegebene Konten können kassieren.',register:'Nach dem Anlegen muss der Admin dein Konto freigeben.',pending:user?`Dein Konto (${user.email}) ist angelegt. Sobald der Admin es freigibt, geht es hier automatisch weiter.`:'',wait:''}[mode];
+ $('a-msg').textContent={login:'Nur freigegebene Konten können kassieren.',register:'Nach dem Anlegen muss der Admin dein Konto freigeben.',pending:user?`Dein Konto „${uname(user.email)}“ ist angelegt. Sobald der Admin es freigibt, geht es hier automatisch weiter.`:'',wait:''}[mode];
 }
 const hideAuth=()=>$('authv').classList.remove('on');
 $('a-switch').onclick=()=>showAuth(aMode==='register'?'login':'register');
 $('a-out').onclick=()=>logout();
 $('a-forgot').onclick=async()=>{
- const m=$('a-mail').value.trim();if(!m){$('a-err').textContent='Bitte zuerst die E-Mail eingeben.';return}
+ const m=$('a-mail').value.trim();
+ if(!m.includes('@')){$('a-err').textContent='';$('a-msg').textContent='Passwort vergessen? Bitte den Admin fragen: Er löscht dein Konto, du legst es mit demselben Benutzernamen neu an und wirst wieder freigegeben. (Nur Konten mit E-Mail bekommen eine Mail zum Zurücksetzen.)';return}
  try{await auth.sendPasswordResetEmail(m);$('a-err').textContent='';$('a-msg').textContent='E-Mail zum Zurücksetzen des Passworts wurde gesendet.'}catch(e){$('a-err').textContent=errText(e)}
 };
 $('a-form').onsubmit=async e=>{
  e.preventDefault();if(!auth)return;
- const mail=$('a-mail').value.trim(),pw=$('a-pw').value,name=$('a-name').value.trim();
+ const raw=$('a-mail').value.trim(),mail=toLogin(raw),pw=$('a-pw').value,name=$('a-name').value.trim();
  $('a-err').textContent='';$('a-go').disabled=true;
  try{
   if(aMode==='register'){
    if(!name)throw{message:'Bitte deinen Namen eingeben.'};
+   if(!validUser(raw))throw{message:'Benutzername: 3–30 Zeichen, nur Buchstaben a–z, Ziffern, Punkt, Minus, Unterstrich.'};
    const c=await auth.createUserWithEmailAndPassword(mail,pw);
    await c.user.updateProfile({displayName:name});
    await fdb.doc('requests/'+c.user.uid).set({email:mail,name,t:Date.now()});
-  }else await auth.signInWithEmailAndPassword(mail,pw);
+  }else{if(!raw)throw{message:'Bitte Benutzername oder E-Mail eingeben.'};await auth.signInWithEmailAndPassword(mail,pw)}
   $('a-pw').value='';
  }catch(x){$('a-err').textContent=errText(x)}
  finally{$('a-go').disabled=false}
@@ -536,7 +544,7 @@ $('sell').onclick=()=>{
  const tot=total();if(!tot)return;
  if(given!=null&&given<tot){showToast('Es fehlen noch '+eur(tot-given),false);return}
  const now=Date.now();
- const sale={id:now+'-'+DEV,t:now,items:SORTS.filter(s=>cart[s.id]).map(s=>({k:s.id,q:cart[s.id],p:S.prices[s.id]})),total:tot,given:given==null?tot:given,dev:DEVNAME||(user&&(user.displayName||user.email))||DEV};
+ const sale={id:now+'-'+DEV,t:now,items:SORTS.filter(s=>cart[s.id]).map(s=>({k:s.id,q:cart[s.id],p:S.prices[s.id]})),total:tot,given:given==null?tot:given,dev:DEVNAME||(user&&(user.displayName||uname(user.email)))||DEV};
  if(user)sale.uid=user.uid;
  const ch=sale.given-tot,old={cart,given};
  cart={};given=null;
@@ -612,7 +620,7 @@ function renderPrices(){
 }
 function renderAccount(){
  $('acct').classList.toggle('hide',!(CFG&&user));
- if(user){$('acct-name').textContent='Angemeldet: '+(user.displayName||user.email);$('acct-role').textContent=(role==='admin'?'Admin':role==='seller'?'Verkäufer':'Nicht freigegeben')+' · '+user.email}
+ if(user){$('acct-name').textContent='Angemeldet: '+(user.displayName||uname(user.email));$('acct-role').textContent=(role==='admin'?'Admin':role==='seller'?'Verkäufer':'Nicht freigegeben')+' · '+uname(user.email)}
  renderUsers();renderPw();
 }
 $('logout').onclick=()=>modal({msg:'Wirklich abmelden? Danach ist eine neue Anmeldung nötig.',ok:'Abmelden',onOk:logout});

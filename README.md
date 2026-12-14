@@ -27,7 +27,7 @@ GitHub Pages ist bei privaten Repositories nur mit einem kostenpflichtigen GitHu
 
 ## 3. Zentrale Speicherung einrichten (Firebase, kostenlos)
 
-Ohne diesen Schritt speichert jedes Handy nur für sich. Mit Firebase sehen alle Handys dieselben Verkäufe und Preise, live. Jede Person meldet sich mit E-Mail und Passwort an, und nur Konten, die du als Admin freigibst, können kassieren. Fällt das Internet aus, speichert das Handy weiter und überträgt später automatisch.
+Ohne diesen Schritt speichert jedes Handy nur für sich. Mit Firebase sehen alle Handys dieselben Verkäufe und Preise, live. Verkäufer melden sich mit Benutzername und Passwort an, du als Admin mit deiner E-Mail. Nur Konten, die du freigibst, können kassieren. Fällt das Internet aus, speichert das Handy weiter und überträgt später automatisch.
 
 1. Auf <https://console.firebase.google.com> mit einem Google-Konto anmelden → **Projekt hinzufügen**, Name z. B. `langos-kasse` (Google Analytics kann aus bleiben).
 2. **Build → Authentication → Jetzt starten → Sign-in method → E-Mail/Passwort** aktivieren (nur den ersten Schalter, „E-Mail-Link“ bleibt aus).
@@ -48,20 +48,20 @@ Ohne diesen Schritt speichert jedes Handy nur für sich. Mit Firebase sehen alle
 
 ### Dich selbst zum Admin machen (einmalig)
 
-1. In der App auf **Neues Konto anlegen**, Name, E-Mail und Passwort eingeben. Die App zeigt „Warte auf Freigabe“.
+1. In der App auf **Neues Konto anlegen**, Name, **deine echte E-Mail** (statt eines Benutzernamens) und Passwort eingeben. Die App zeigt „Warte auf Freigabe“.
 2. In der Firebase-Konsole unter **Authentication → Users** die **User UID** deines Kontos kopieren.
 3. Unter **Firestore Database → Daten → Sammlung starten**: Sammlungs-ID `roles`, Dokument-ID = die kopierte UID, ein Feld `role` (Typ string) mit dem Wert `admin`. Speichern.
 4. Die App geht automatisch weiter zur Kasse. Unter **Einstellungen** steht „Admin“, oben im Kopf leuchtet ein grüner Punkt.
 
 ### Verkäufer freigeben
 
-1. Die Verkäuferin oder der Verkäufer legt in der App ein eigenes Konto an und sieht „Warte auf Freigabe“.
+1. Die Verkäuferin oder der Verkäufer legt in der App ein eigenes Konto mit **Benutzername** (3–30 Zeichen: a–z, Ziffern, Punkt, Minus, Unterstrich) und Passwort an und sieht „Warte auf Freigabe“.
 2. Du öffnest **Einstellungen → Verkäufer verwalten** und tippst auf **Freigeben**. Auf dem Handy des Verkäufers geht es sofort weiter.
 3. Dort kannst du Konten auch wieder **entfernen** oder zum **Admin** machen.
 
 Wer nicht freigegeben ist, kommt nicht über den Anmeldebildschirm hinaus und kann weder Verkäufe sehen noch buchen. Das prüft die Firebase-Datenbank selbst über die Regeln aus `firestore.rules`, nicht nur die App.
 
-Wenn sich gar keine fremden Konten anlegen sollen: In der Firebase-Konsole unter **Authentication → Einstellungen → Nutzeraktionen** „Erstellen (Registrierung) aktivieren“ ausschalten. Neue Konten legst du dann selbst unter **Authentication → Users → Nutzer hinzufügen** an und gibst sie danach in der App frei.
+Wenn sich gar keine fremden Konten anlegen sollen: In der Firebase-Konsole unter **Authentication → Einstellungen → Nutzeraktionen** „Erstellen (Registrierung) aktivieren“ ausschalten. Neue Konten legst du dann selbst unter **Authentication → Users → Nutzer hinzufügen** an und gibst sie danach in der App frei. Für einen Benutzernamen trägst du dort als E-Mail `benutzername@user.<authDomain>` ein, z. B. `max@user.langos-kasse.firebaseapp.com`. Danach kann sich die Person mit `max` anmelden.
 
 Verkäufe, die vorher nur auf einem Handy gespeichert waren, werden beim ersten Verbinden einmalig hochgeladen.
 
@@ -81,7 +81,9 @@ Der kostenlose Firebase-Tarif (Spark) reicht für einen Verkaufsstand bei Weitem
 | Eigenes Passwort ändern | ✓ | ✓ | – |
 
 - Jede Person hat ihr eigenes Login-Passwort und kann nur das eigene ändern (**Einstellungen → Mein Passwort ändern**). Das Admin-Passwort kennst und änderst nur du.
-- Passwort vergessen? Auf dem Anmeldebildschirm **Passwort vergessen?** antippen. Firebase schickt eine E-Mail zum Zurücksetzen.
+- Benutzernamen sind intern Adressen ohne echtes Postfach (`max@user.<authDomain>`). Deshalb gibt es für sie keine E-Mail zum Zurücksetzen.
+- **Verkäufer hat das Passwort vergessen:** Das Konto in der Firebase-Konsole unter **Authentication → Users** löschen (⋮ → Konto löschen). Die Person legt mit demselben Benutzernamen ein neues Konto an, und du gibst es in der App wieder frei.
+- **Du hast dein Admin-Passwort vergessen:** Auf dem Anmeldebildschirm deine E-Mail eingeben und **Passwort vergessen?** antippen. Firebase schickt dir eine E-Mail zum Zurücksetzen.
 - Ein Admin kann sich nicht selbst die Rechte entziehen. So sperrst du dich nicht versehentlich aus.
 
 **Ohne zentrale Speicherung** gibt es keine Konten. Dann schützt ein einfaches Passwort pro Handy das Zurücksetzen (**Einstellungen → Passwort festlegen**).

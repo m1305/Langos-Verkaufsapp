@@ -213,6 +213,7 @@ h2{margin:4px 0 0;font-size:18px}
   <div class="card"><b id="st-title">Nur auf diesem Gerät</b><p class="muted" id="st-text" style="margin:0"></p></div>
   <div id="users-sec" class="hide" style="display:flex;flex-direction:column;gap:8px">
     <h2>Verkäufer verwalten</h2>
+    <label class="card" for="reg-open" style="flex-direction:row;align-items:center;gap:12px;cursor:pointer;min-height:56px"><input type="checkbox" id="reg-open" style="width:26px;height:26px;accent-color:var(--red);flex:none"><span><b>Neue Registrierungen erlauben</b><br><span class="muted" id="reg-info" style="font-size:14px"></span></span></label>
     <p class="muted" style="margin:0">Neue Konten können erst kassieren, wenn du sie freigibst.</p>
     <div id="reqs" style="display:flex;flex-direction:column;gap:8px"></div>
     <div id="members" style="display:flex;flex-direction:column;gap:8px"></div>
@@ -354,6 +355,7 @@ async function initCloud(){
   if(CFG.emulator){fdb.useEmulator(CFG.emulator.host,CFG.emulator.firestore);firebase.auth().useEmulator('http://'+CFG.emulator.host+':'+CFG.emulator.auth,{disableWarnings:true})}
   try{await fdb.enablePersistence({synchronizeTabs:true})}catch(e){}
   auth=firebase.auth();
+  watchRegistration();
   auth.onAuthStateChanged(onUser);
  }catch(e){setStatus('error',errText(e));showAuth('login')}
 }
@@ -396,7 +398,19 @@ function startData(){
  if(role==='admin')startAdmin();
 }
 /* Admin: Freigaben und Konten */
-let REQS=[],MEMBERS=[];
+let REQS=[],MEMBERS=[],REG=true;
+/* Öffentlicher Schalter (vom Admin gesetzt): dürfen sich neue Konten registrieren? */
+function watchRegistration(){
+ fdb.doc('public/config').onSnapshot(d=>{
+  REG=!(d.exists&&d.data().registration===false);
+  if(aMode==='login'||aMode==='register'||aMode==='pending')refreshAuthTexts();
+  renderUsers();
+ },()=>{});
+}
+$('reg-open').onchange=()=>{
+ const v=$('reg-open').checked;
+ fdb.doc('public/config').set({registration:v},{merge:true}).then(()=>showToast(v?'Registrierung geöffnet':'Registrierung geschlossen',false)).catch(e=>{fail(e);renderUsers()});
+};
 function startAdmin(){
  adminUnsubs.push(fdb.collection('requests').onSnapshot(q=>{REQS=q.docs.map(d=>({uid:d.id,...d.data()})).sort((a,b)=>(a.t||0)-(b.t||0));renderUsers()},()=>{}));
  adminUnsubs.push(fdb.collection('roles').onSnapshot(q=>{MEMBERS=q.docs.map(d=>({uid:d.id,...d.data()}));renderUsers()},()=>{}));
@@ -404,6 +418,8 @@ function startAdmin(){
 function renderUsers(){
  const show=!!CFG&&role==='admin';
  $('users-sec').classList.toggle('hide',!show);if(!show)return;
+ $('reg-open').checked=REG;
+ $('reg-info').textContent=REG?'Jeder kann in der App ein Konto anlegen. Es wartet dann auf deine Freigabe.':'„Neues Konto anlegen“ ist ausgeblendet, neue Anfragen werden abgelehnt.';
  const open=REQS.filter(r=>!MEMBERS.some(m=>m.uid===r.uid));
  $('reqs').innerHTML=open.length?open.map(r=>`<div class="urow"><div><b>${esc(r.name||'Ohne Namen')}</b><small>${esc(uname(r.email))} · wartet auf Freigabe</small></div><div><button class="ok" data-approve="${esc(r.uid)}">Freigeben</button><button data-reject="${esc(r.uid)}">Ablehnen</button></div></div>`).join(''):'<p class="muted" style="margin:0">Keine offenen Anfragen.</p>';
  $('members').innerHTML=MEMBERS.sort((a,b)=>(a.role===b.role?0:a.role==='admin'?-1:1)).map(m=>{
@@ -432,7 +448,17 @@ function showAuth(mode){
  $('a-go').textContent=mode==='register'?'Konto anlegen':'Anmelden';
  $('a-mail-t').textContent=mode==='register'?'Benutzername (Admin: E-Mail)':'Benutzername oder E-Mail';
  $('a-title').textContent={login:'Anmelden',register:'Neues Konto',pending:'Warte auf Freigabe',wait:'Verbinde …'}[mode];
- $('a-msg').textContent={login:'Nur freigegebene Konten können kassieren.',register:'Nach dem Anlegen muss der Admin dein Konto freigeben.',pending:user?`Dein Konto „${uname(user.email)}“ ist angelegt. Sobald der Admin es freigibt, geht es hier automatisch weiter.`:'',wait:''}[mode];
+ refreshAuthTexts();
+}
+function refreshAuthTexts(){
+ const mode=aMode;
+ if(mode==='register'&&!REG){showAuth('login');$('a-err').textContent='Die Registrierung ist gerade geschlossen.';return}
+ if(mode==='login')$('a-switch').classList.toggle('hide',!REG);
+ $('a-msg').textContent={
+  login:REG?'Nur freigegebene Konten können kassieren.':'Nur freigegebene Konten können kassieren. Neue Konten sind gerade nicht möglich – bitte beim Admin melden.',
+  register:'Nach dem Anlegen muss der Admin dein Konto freigeben.',
+  pending:user?`Dein Konto „${uname(user.email)}“ ist angelegt. Sobald der Admin es freigibt, geht es hier automatisch weiter.`+(REG?'':' Hinweis: Die Registrierung ist gerade geschlossen – bitte den Admin bitten, sie kurz zu öffnen.'):'',
+  wait:''}[mode];
 }
 const hideAuth=()=>$('authv').classList.remove('on');
 $('a-switch').onclick=()=>showAuth(aMode==='register'?'login':'register');
@@ -450,9 +476,11 @@ $('a-form').onsubmit=async e=>{
   if(aMode==='register'){
    if(!name)throw{message:'Bitte deinen Namen eingeben.'};
    if(!validUser(raw))throw{message:'Benutzername: 3–30 Zeichen, nur Buchstaben a–z, Ziffern, Punkt, Minus, Unterstrich.'};
+   if(!REG)throw{message:'Die Registrierung ist gerade geschlossen. Bitte beim Admin melden.'};
    const c=await auth.createUserWithEmailAndPassword(mail,pw);
    await c.user.updateProfile({displayName:name});
-   await fdb.doc('requests/'+c.user.uid).set({email:mail,name,t:Date.now()});
+   try{await fdb.doc('requests/'+c.user.uid).set({email:mail,name,t:Date.now()})}
+   catch(x){if(x.code==='permission-denied'){try{await c.user.delete()}catch(_){}throw{message:'Die Registrierung ist gerade geschlossen. Bitte beim Admin melden.'}}throw x}
   }else{if(!raw)throw{message:'Bitte Benutzername oder E-Mail eingeben.'};await auth.signInWithEmailAndPassword(mail,pw)}
   $('a-pw').value='';
  }catch(x){$('a-err').textContent=errText(x)}

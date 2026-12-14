@@ -61,7 +61,9 @@ Ohne diesen Schritt speichert jedes Handy nur für sich. Mit Firebase sehen alle
 
 Wer nicht freigegeben ist, kommt nicht über den Anmeldebildschirm hinaus und kann weder Verkäufe sehen noch buchen. Das prüft die Firebase-Datenbank selbst über die Regeln aus `firestore.rules`, nicht nur die App.
 
-Wenn sich gar keine fremden Konten anlegen sollen: In der Firebase-Konsole unter **Authentication → Einstellungen → Nutzeraktionen** „Erstellen (Registrierung) aktivieren“ ausschalten. Neue Konten legst du dann selbst unter **Authentication → Users → Nutzer hinzufügen** an und gibst sie danach in der App frei. Für einen Benutzernamen trägst du dort als E-Mail `benutzername@user.<authDomain>` ein, z. B. `max@user.langos-kasse.firebaseapp.com`. Danach kann sich die Person mit `max` anmelden.
+**Registrierung in der App steuern:** Unter **Einstellungen → Verkäufer verwalten** schaltest du mit **Neue Registrierungen erlauben** ein oder aus, ob sich neue Konten anmelden können. Ist der Schalter aus, verschwindet „Neues Konto anlegen“, und die Datenbank lehnt neue Freigabe-Anfragen ab. Für einen neuen Verkäufer schaltest du ihn kurz ein, gibst das Konto frei und schaltest wieder aus.
+
+Wenn sich auch keine leeren Login-Konten anlegen lassen sollen (die ohne Freigabe ohnehin nichts dürfen): In der Firebase-Konsole unter **Authentication → Einstellungen → Nutzeraktionen** „Erstellen (Registrierung) aktivieren“ ausschalten. Neue Konten legst du dann selbst unter **Authentication → Users → Nutzer hinzufügen** an und gibst sie danach in der App frei. Für einen Benutzernamen trägst du dort als E-Mail `benutzername@user.<authDomain>` ein, z. B. `max@user.langos-kasse.firebaseapp.com`. Danach kann sich die Person mit `max` anmelden.
 
 Verkäufe, die vorher nur auf einem Handy gespeichert waren, werden beim ersten Verbinden einmalig hochgeladen.
 
